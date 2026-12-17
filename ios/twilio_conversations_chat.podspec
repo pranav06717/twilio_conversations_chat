@@ -4,14 +4,14 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'twilio_conversations_chat'
-  s.version          = '0.1.0'
+  s.version          = '0.1.1'
   s.summary          = 'Flutter plugin for Twilio Conversations.'
   s.description      = <<-DESC
 A Flutter plugin for Twilio Conversations supporting Android, iOS, and Web.
                        DESC
-  s.homepage         = 'https://github.com/pranav50102/twilio_conversations_chat'
+  s.homepage         = 'https://github.com/pranav06717/twilio_conversations_chat'
   s.license          = { :file => '../LICENSE' }
-  s.author           = { 'pranav50102' => 'pranavchelluboyina@gmail.com' }
+  s.author           = { 'pranav06717' => 'pranavchelluboyina@gmail.com' }
   s.source           = { :path => '.' }
   s.source_files = 'twilio_conversations_chat/Sources/twilio_conversations_chat/**/*'
   s.dependency 'Flutter'
