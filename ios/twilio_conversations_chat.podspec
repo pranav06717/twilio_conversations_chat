@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'twilio_conversations_chat'
-  s.version          = '0.1.0-dev.1'
+  s.version          = '0.1.0'
   s.summary          = 'Flutter plugin for Twilio Conversations.'
   s.description      = <<-DESC
 A Flutter plugin for Twilio Conversations supporting Android, iOS, and Web.

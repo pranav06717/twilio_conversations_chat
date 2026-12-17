@@ -2,7 +2,7 @@
 
 A Flutter plugin for Twilio Conversations real-time chat, conversation management, participants, and messaging across Android, iOS, and Web.
 
-> **Pre-release (`0.1.0-dev.1`):** iOS support (`TwilioConversationsClient ~> 4.0.9`) is currently in **pre-release**.
+> **Note:** iOS support (`TwilioConversationsClient ~> 4.0.9`) is currently in **pre-release**.
 
 ## Platform Support & Requirements
 
