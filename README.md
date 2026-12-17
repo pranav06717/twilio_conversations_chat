@@ -1,0 +1,135 @@
+# twilio_conversations_chat
+
+A Flutter plugin for Twilio Conversations real-time chat, conversation management, participants, and messaging across Android, iOS, and Web.
+
+> **Pre-release (`0.1.0-dev.1`):** iOS support (`TwilioConversationsClient ~> 4.0.9`) is currently in **pre-release**.
+
+## Platform Support & Requirements
+
+| Platform | Status | Underlying SDK |
+| :--- | :--- | :--- |
+| Android (`minSdk 24`) | Supported | `com.twilio:conversations-android:6.2.1` |
+| Web | Supported | Twilio Conversations JS SDK `2.6.0` (loaded dynamically) |
+| iOS (`15.0+`) | Pre-release | `TwilioConversationsClient ~> 4.0.9` |
+
+### Web
+
+No manual `<script>` tag is required; `TwilioConversationsWeb` dynamically loads Twilio Conversations JS SDK `2.6.0` on demand.
+
+---
+
+## Plugin API & How to Use
+
+Use the singleton `TwilioConversations.instance` (or construct `TwilioConversations()`):
+
+```dart
+import 'package:twilio_conversations_chat/twilio_conversations_chat.dart';
+
+final client = TwilioConversations.instance;
+```
+
+### 1. Client Lifecycle & Token Refresh — `initialize()`, `updateToken()`, `shutdown()`
+
+```dart
+// Initialize with a Twilio Access Token
+await client.initialize(accessToken);
+
+// Refresh the token when ClientTokenAboutToExpireEvent or ClientTokenExpiredEvent fires
+await client.updateToken(newAccessToken);
+
+// Shut down the client and release native/web resources
+await client.shutdown();
+```
+
+### 2. Listen to Real-Time Events — `events`
+
+Subscribe to `client.events` (`Stream<TwilioConversationEvent>`) to react to sync readiness, token expiry, conversations, participants, messages, and typing indicators:
+
+```dart
+final subscription = client.events.listen((event) {
+  if (event is ClientReadyEvent) {
+    debugPrint('Client ready: ${event.status}');
+  } else if (event is ClientConnectionStateChangedEvent) {
+    debugPrint('Connection state: ${event.connectionState}');
+  } else if (event is ClientTokenAboutToExpireEvent ||
+      event is ClientTokenExpiredEvent) {
+    // Fetch a fresh token from your backend and call client.updateToken(newToken)
+  } else if (event is ConversationAddedEvent) {
+    debugPrint('Conversation added: ${event.conversation.sid}');
+  } else if (event is MessageAddedEvent) {
+    debugPrint('${event.message.author}: ${event.message.body}');
+  } else if (event is ParticipantJoinedEvent) {
+    debugPrint('Participant joined: ${event.participant.identity}');
+  } else if (event is TypingStartedEvent) {
+    debugPrint('${event.identity} is typing...');
+  } else if (event is TypingEndedEvent) {
+    debugPrint('${event.identity} stopped typing');
+  }
+});
+```
+
+### 3. Create a Conversation — `createConversation()`
+
+```dart
+final TwilioConversation conversation = await client.createConversation(
+  friendlyName: 'Support Room',
+  uniqueName: 'support-room-123', // optional
+  attributes: {'topic': 'onboarding'}, // optional
+);
+```
+
+### 4. Fetch & List Conversations — `getConversation()`, `getMyConversations()`
+
+```dart
+// Fetch a specific conversation by SID or uniqueName
+final TwilioConversation conv = await client.getConversation('support-room-123');
+
+// List all conversations the current user participates in
+final List<TwilioConversation> conversations = await client.getMyConversations();
+```
+
+### 5. Join or Leave a Conversation — `joinConversation()`, `leaveConversation()`
+
+```dart
+await client.joinConversation(conversation.sid);
+
+await client.leaveConversation(conversation.sid);
+```
+
+### 6. Manage Participants — `addParticipant()`, `removeParticipant()`, `getParticipants()`
+
+```dart
+// Add a participant by Twilio user identity
+final TwilioParticipant participant = await client.addParticipant(
+  conversation.sid,
+  'alice',
+  attributes: {'role': 'moderator'}, // optional
+);
+
+// List all participants in the conversation
+final List<TwilioParticipant> participants = await client.getParticipants(
+  conversation.sid,
+);
+
+// Remove a participant by participant SID
+await client.removeParticipant(conversation.sid, participant.sid);
+```
+
+### 7. Send & Fetch Messages — `sendMessage()`, `getMessages()`
+
+```dart
+// Send a text message (with optional custom JSON attributes)
+final TwilioMessage sent = await client.sendMessage(
+  conversation.sid,
+  'Hello from Flutter!',
+  attributes: {'priority': 'normal'}, // optional
+);
+
+// Fetch the most recent messages (count is optional)
+final List<TwilioMessage> messages = await client.getMessages(
+  conversation.sid,
+  count: 50,
+);
+```
+
+See [example/lib/main.dart](example/lib/main.dart) for a complete runnable app.
