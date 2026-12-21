@@ -1,3 +1,7 @@
+## 0.1.2
+
+* Added dartdoc documentation comments for the library directive, `TwilioConversations`, `TwilioConversationsPlatform`, `TwilioConversationException`, and `TwilioErrorCodes`.
+
 ## 0.1.1
 
 * Updated repository, issue tracker, and author metadata URLs.

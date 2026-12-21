@@ -1,3 +1,7 @@
+/// Flutter plugin for Twilio Conversations real-time chat, participants, and
+/// messaging across Android, iOS, and Web.
+library;
+
 export 'src/models/client_status.dart';
 export 'src/models/conversation.dart';
 export 'src/models/participant.dart';
@@ -12,10 +16,16 @@ import 'src/models/message.dart';
 import 'src/models/events.dart';
 import 'twilio_conversations_chat_platform_interface.dart';
 
+/// Top-level facade for interacting with Twilio Conversations across Android,
+/// iOS, and Web.
 class TwilioConversations {
+  /// Creates a [TwilioConversations] facade instance.
   TwilioConversations();
+
+  /// Shared singleton instance of [TwilioConversations].
   static final TwilioConversations instance = TwilioConversations();
 
+  /// Returns the underlying platform version string, or `null` if unavailable.
   Future<String?> getPlatformVersion() {
     return TwilioConversationsPlatform.instance.getPlatformVersion();
   }

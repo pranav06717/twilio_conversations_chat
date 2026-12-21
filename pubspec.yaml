@@ -1,6 +1,6 @@
 name: twilio_conversations_chat
 description: "Flutter plugin for Twilio Conversations real-time chat, participants, and messaging across Android, iOS, and Web."
-version: 0.1.1
+version: 0.1.2
 repository: https://github.com/pranav06717/twilio_conversations_chat
 issue_tracker: https://github.com/pranav06717/twilio_conversations_chat/issues
 
