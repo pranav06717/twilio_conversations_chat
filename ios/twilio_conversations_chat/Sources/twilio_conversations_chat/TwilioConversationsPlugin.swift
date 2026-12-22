@@ -119,8 +119,8 @@ public class TwilioConversationsPlugin: NSObject, FlutterPlugin {
 
         case "sendMessage":
             guard let conversationSid = args?["conversationSid"] as? String, !conversationSid.isEmpty,
-                  let body = args?["body"] as? String else {
-                result(FlutterError(code: "invalid_argument", message: "conversationSid and body are required", details: nil))
+                  let body = args?["body"] as? String, !body.isEmpty else {
+                result(FlutterError(code: "invalid_argument", message: "conversationSid and non-empty body are required", details: nil))
                 return
             }
             let attributes = args?["attributes"] as? [String: Any?]

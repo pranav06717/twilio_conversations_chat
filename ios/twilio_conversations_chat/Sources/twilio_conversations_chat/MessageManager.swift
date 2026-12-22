@@ -34,11 +34,14 @@ public class MessageManager {
     }
 
     private func checkReady(result: @escaping FlutterResult) -> Bool {
-        guard clientManager.client != nil else {
+        guard clientManager.isReady() else {
+            let message = clientManager.client == nil
+                ? "ConversationsClient is not initialized"
+                : "ConversationsClient is not synchronized yet"
             TwilioConversationErrorMapper.sendCustomError(
                 result: result,
                 code: TwilioConversationErrorMapper.clientNotReady,
-                message: "ConversationsClient is not initialized"
+                message: message
             )
             return false
         }
@@ -106,7 +109,7 @@ public class MessageManager {
     ) {
         guard checkReady(result: result), let client = clientManager.client else { return }
 
-        let messageCount = UInt(count ?? 50)
+        let messageCount = UInt(max(count ?? 50, 0))
 
         client.conversation(withSidOrUniqueName: conversationSid) { (convResult, conversation) in
             guard convResult.isSuccessful, let conversation = conversation else {

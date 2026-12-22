@@ -12,6 +12,16 @@ A Flutter plugin for Twilio Conversations real-time chat, conversation managemen
 | Web | Supported | Twilio Conversations JS SDK `2.6.0` (loaded dynamically) |
 | iOS (`15.0+`) | Pre-release | `TwilioConversationsClient ~> 4.0.9` |
 
+### iOS (Swift Package Manager)
+
+`TwilioConversationsClient 4.0.9+` is distributed via **Swift Package Manager** (`https://github.com/twilio/conversations-ios`). Enable SwiftPM in your Flutter environment before building for iOS:
+
+```bash
+flutter config --enable-swift-package-manager
+```
+
+CocoaPods Trunk no longer receives `TwilioConversationsClient` 4.x updates (including the `4.0.9` token-update crash fix).
+
 ### Web
 
 No manual `<script>` tag is required; `TwilioConversationsWeb` dynamically loads Twilio Conversations JS SDK `2.6.0` on demand.

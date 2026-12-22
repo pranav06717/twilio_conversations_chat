@@ -107,6 +107,30 @@ void main() {
       final errorEvent = TwilioConversationEvent.fromMap(errorMap);
       expect(errorEvent, isA<TwilioErrorEvent>());
       expect((errorEvent as TwilioErrorEvent).code, 'synchronization_failed');
+
+      final syncStateMap = {
+        'eventType': 'clientConnectionStateChanged',
+        'data': {'connectionState': 'synchronizing'},
+      };
+      final syncStateEvent = TwilioConversationEvent.fromMap(syncStateMap);
+      expect(syncStateEvent, isA<ClientConnectionStateChangedEvent>());
+      expect(
+        (syncStateEvent as ClientConnectionStateChangedEvent).connectionState,
+        TwilioConnectionState.synchronizing,
+      );
+
+      final updatedMsgEvent = TwilioConversationEvent.fromMap({
+        'eventType': 'messageUpdated',
+        'data': {
+          'sid': 'IM999',
+          'conversationSid': 'CH123',
+          'body': 'Edited',
+          'messageIndex': 12,
+          'reason': 'BODY',
+        },
+      });
+      expect(updatedMsgEvent, isA<MessageUpdatedEvent>());
+      expect((updatedMsgEvent as MessageUpdatedEvent).reason, 'BODY');
     });
   });
 }

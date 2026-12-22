@@ -1,3 +1,11 @@
+## 0.1.3
+
+* Fixed iOS compile error by removing invalid `TCHConversationStatus.unknown` case in `ConversationManager.swift`.
+* Serialized iOS client lifecycle on `lifecycleQueue`, waited for client synchronization `.completed` in `initialize()`, safely shut down existing clients on re-initialization, and guarded stale callbacks with a generation counter.
+* Updated `ConversationManager`, `ParticipantManager`, and `MessageManager` readiness checks to use `isReady()`, clamped negative message `count` values, aligned `createConversation` auto-join error handling with Android, and rejected empty message bodies on iOS.
+* Mapped iOS update reasons (`TCHConversationUpdate`, `TCHParticipantUpdate`, `TCHMessageUpdate`, `TCHUserUpdate`) to cross-platform strings matching Android.
+* Added `TwilioConnectionState.synchronizing` and documented Swift Package Manager setup for `TwilioConversationsClient 4.0.9+`.
+
 ## 0.1.2
 
 * Added dartdoc documentation comments for the library directive, `TwilioConversations`, `TwilioConversationsPlatform`, `TwilioConversationException`, and `TwilioErrorCodes`.

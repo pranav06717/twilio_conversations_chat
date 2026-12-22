@@ -25,11 +25,14 @@ public class ParticipantManager {
     }
 
     private func checkReady(result: @escaping FlutterResult) -> Bool {
-        guard clientManager.client != nil else {
+        guard clientManager.isReady() else {
+            let message = clientManager.client == nil
+                ? "ConversationsClient is not initialized"
+                : "ConversationsClient is not synchronized yet"
             TwilioConversationErrorMapper.sendCustomError(
                 result: result,
                 code: TwilioConversationErrorMapper.clientNotReady,
-                message: "ConversationsClient is not initialized"
+                message: message
             )
             return false
         }

@@ -8,14 +8,53 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
     
     private var eventSink: FlutterEventSink?
     private let lifecycleQueue = DispatchQueue(label: "com.vccl.twilioconversations.lifecycle")
+    private var pendingInitResult: FlutterResult?
+    private var initTimeoutWorkItem: DispatchWorkItem?
+    private var initGeneration: UInt64 = 0
+    private let initTimeoutSeconds: TimeInterval = 15.0
 
     public func isReady() -> Bool {
         return client != nil && isClientReady
     }
 
+    private func finishInitializeLocked(with error: FlutterError?) {
+        initTimeoutWorkItem?.cancel()
+        initTimeoutWorkItem = nil
+        guard let callback = pendingInitResult else { return }
+        pendingInitResult = nil
+        DispatchQueue.main.async {
+            if let error = error {
+                callback(error)
+            } else {
+                callback(nil)
+            }
+        }
+    }
+
+    private func teardownClientLocked() {
+        if let existing = client {
+            existing.delegate = nil
+            existing.shutdown()
+            client = nil
+        }
+        isClientReady = false
+    }
+
     public func initialize(token: String, result: @escaping FlutterResult) {
         lifecycleQueue.async { [weak self] in
             guard let self = self else { return }
+
+            self.initGeneration &+= 1
+            let generation = self.initGeneration
+
+            self.finishInitializeLocked(with: FlutterError(
+                code: TwilioConversationErrorMapper.clientNotReady,
+                message: "Initialization superseded by a new initialize call",
+                details: nil
+            ))
+            self.teardownClientLocked()
+            self.pendingInitResult = result
+
             let properties = TwilioConversationsClientProperties()
 
             TwilioConversationsClient.conversationsClient(
@@ -24,27 +63,56 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
                 delegate: self
             ) { [weak self] (clientResult, createdClient) in
                 guard let self = self else { return }
-                if clientResult.isSuccessful, let createdClient = createdClient {
-                    self.client = createdClient
-                    if createdClient.synchronizationStatus == .completed {
-                        self.isClientReady = true
-                        self.emitEvent("clientReady", data: ["status": "completed"])
+                self.lifecycleQueue.async {
+                    guard generation == self.initGeneration else {
+                        if let orphanedClient = createdClient {
+                            orphanedClient.delegate = nil
+                            orphanedClient.shutdown()
+                        }
+                        return
                     }
-                    DispatchQueue.main.async {
-                        result(nil)
-                    }
-                } else {
-                    let error = clientResult.error
-                    DispatchQueue.main.async {
-                        if let error = error {
-                            TwilioConversationErrorMapper.sendError(result: result, error: error)
+
+                    if clientResult.isSuccessful, let createdClient = createdClient {
+                        self.client = createdClient
+                        if createdClient.synchronizationStatus == .completed {
+                            self.isClientReady = true
+                            self.emitEvent("clientReady", data: ["status": "completed"])
+                            self.finishInitializeLocked(with: nil)
+                        } else if createdClient.synchronizationStatus == .failed {
+                            self.isClientReady = false
+                            self.finishInitializeLocked(with: FlutterError(
+                                code: TwilioConversationErrorMapper.synchronizationFailed,
+                                message: "Client synchronization failed",
+                                details: nil
+                            ))
                         } else {
-                            TwilioConversationErrorMapper.sendCustomError(
-                                result: result,
+                            let timeoutItem = DispatchWorkItem { [weak self] in
+                                guard let self = self, generation == self.initGeneration else { return }
+                                self.finishInitializeLocked(with: FlutterError(
+                                    code: TwilioConversationErrorMapper.synchronizationFailed,
+                                    message: "Timed out waiting for client synchronization",
+                                    details: nil
+                                ))
+                            }
+                            self.initTimeoutWorkItem = timeoutItem
+                            self.lifecycleQueue.asyncAfter(deadline: .now() + self.initTimeoutSeconds, execute: timeoutItem)
+                        }
+                    } else {
+                        let flutterError: FlutterError
+                        if let error = clientResult.error {
+                            flutterError = FlutterError(
+                                code: TwilioConversationErrorMapper.toErrorCode(error),
+                                message: error.localizedDescription,
+                                details: ["code": error.code]
+                            )
+                        } else {
+                            flutterError = FlutterError(
                                 code: TwilioConversationErrorMapper.authenticationError,
-                                message: "Failed to initialize Twilio Conversations client"
+                                message: "Failed to initialize Twilio Conversations client",
+                                details: nil
                             )
                         }
+                        self.finishInitializeLocked(with: flutterError)
                     }
                 }
             }
@@ -85,12 +153,13 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
     public func shutdown(result: @escaping FlutterResult) {
         lifecycleQueue.async { [weak self] in
             guard let self = self else { return }
-            if let client = self.client {
-                client.delegate = nil
-                client.shutdown()
-                self.client = nil
-                self.isClientReady = false
-            }
+            self.initGeneration &+= 1
+            self.finishInitializeLocked(with: FlutterError(
+                code: TwilioConversationErrorMapper.clientNotReady,
+                message: "Client was shut down during initialization",
+                details: nil
+            ))
+            self.teardownClientLocked()
             DispatchQueue.main.async {
                 result(nil)
             }
@@ -117,22 +186,90 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
         return nil
     }
 
+    // MARK: - Update Reason Mappers
+    private static func mapConversationUpdate(_ updated: TCHConversationUpdate) -> String {
+        switch updated {
+        case .status:
+            return "STATUS"
+        case .friendlyName:
+            return "FRIENDLY_NAME"
+        case .attributes:
+            return "ATTRIBUTES"
+        case .uniqueName:
+            return "UNIQUE_NAME"
+        @unknown default:
+            return "\(updated.rawValue)"
+        }
+    }
+
+    private static func mapParticipantUpdate(_ updated: TCHParticipantUpdate) -> String {
+        switch updated {
+        case .attributes:
+            return "ATTRIBUTES"
+        case .lastReadMessageIndex:
+            return "LAST_READ_MESSAGE_INDEX"
+        case .lastReadTimestamp:
+            return "LAST_READ_TIMESTAMP"
+        @unknown default:
+            return "\(updated.rawValue)"
+        }
+    }
+
+    private static func mapMessageUpdate(_ updated: TCHMessageUpdate) -> String {
+        switch updated {
+        case .body:
+            return "BODY"
+        case .attributes:
+            return "ATTRIBUTES"
+        case .deliveryReceipt:
+            return "DELIVERY_RECEIPT"
+        @unknown default:
+            return "\(updated.rawValue)"
+        }
+    }
+
+    private static func mapUserUpdate(_ updated: TCHUserUpdate) -> String {
+        switch updated {
+        case .friendlyName:
+            return "FRIENDLY_NAME"
+        case .attributes:
+            return "ATTRIBUTES"
+        case .reachabilityOnline:
+            return "REACHABILITY_ONLINE"
+        @unknown default:
+            return "\(updated.rawValue)"
+        }
+    }
+
     // MARK: - TwilioConversationsClientDelegate
     public func conversationsClient(_ client: TwilioConversationsClient, synchronizationStatusUpdated status: TCHClientSynchronizationStatus) {
-        switch status {
-        case .completed:
-            isClientReady = true
-            emitEvent("clientReady", data: ["status": "completed"])
-        case .failed:
-            isClientReady = false
-            emitEvent("error", data: [
-                "code": TwilioConversationErrorMapper.synchronizationFailed,
-                "message": "Client synchronization failed"
-            ])
-        case .started, .conversationsListCompleted:
-            emitEvent("clientConnectionStateChanged", data: ["connectionState": "synchronizing"])
-        @unknown default:
-            break
+        lifecycleQueue.async { [weak self] in
+            guard let self = self else { return }
+            if let current = self.client, current !== client {
+                return
+            }
+
+            switch status {
+            case .completed:
+                self.isClientReady = true
+                self.emitEvent("clientReady", data: ["status": "completed"])
+                self.finishInitializeLocked(with: nil)
+            case .failed:
+                self.isClientReady = false
+                self.emitEvent("error", data: [
+                    "code": TwilioConversationErrorMapper.synchronizationFailed,
+                    "message": "Client synchronization failed"
+                ])
+                self.finishInitializeLocked(with: FlutterError(
+                    code: TwilioConversationErrorMapper.synchronizationFailed,
+                    message: "Client synchronization failed",
+                    details: nil
+                ))
+            case .started, .conversationsListCompleted:
+                self.emitEvent("clientConnectionStateChanged", data: ["connectionState": "synchronizing"])
+            @unknown default:
+                break
+            }
         }
     }
 
@@ -173,7 +310,7 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
 
     public func conversationsClient(_ client: TwilioConversationsClient, conversation: TCHConversation, updated: TCHConversationUpdate) {
         var map = ConversationManager.serializeConversation(conversation)
-        map["reason"] = "\(updated.rawValue)"
+        map["reason"] = ConversationsClientManager.mapConversationUpdate(updated)
         emitEvent("conversationUpdated", data: map)
     }
 
@@ -187,7 +324,7 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
 
     public func conversationsClient(_ client: TwilioConversationsClient, conversation: TCHConversation, participant: TCHParticipant, updated: TCHParticipantUpdate) {
         var map = ParticipantManager.serializeParticipant(participant)
-        map["reason"] = "\(updated.rawValue)"
+        map["reason"] = ConversationsClientManager.mapParticipantUpdate(updated)
         emitEvent("participantUpdated", data: map)
     }
 
@@ -204,7 +341,7 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
 
     public func conversationsClient(_ client: TwilioConversationsClient, conversation: TCHConversation, message: TCHMessage, updated: TCHMessageUpdate) {
         var map = MessageManager.serializeMessage(message, conversationSid: conversation.sid)
-        map["reason"] = "\(updated.rawValue)"
+        map["reason"] = ConversationsClientManager.mapMessageUpdate(updated)
         emitEvent("messageUpdated", data: map)
     }
 
@@ -235,7 +372,7 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
         emitEvent("userUpdated", data: [
             "identity": user.identity ?? "",
             "friendlyName": user.friendlyName ?? "",
-            "reason": "\(updated.rawValue)"
+            "reason": ConversationsClientManager.mapUserUpdate(updated)
         ])
     }
 

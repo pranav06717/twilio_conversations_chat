@@ -16,8 +16,6 @@ public class ConversationManager {
             statusStr = "joined"
         case .notParticipating:
             statusStr = "notParticipating"
-        case .unknown:
-            statusStr = "unknown"
         @unknown default:
             statusStr = "unknown"
         }
@@ -39,11 +37,14 @@ public class ConversationManager {
     }
 
     private func checkReady(result: @escaping FlutterResult) -> Bool {
-        guard clientManager.client != nil else {
+        guard clientManager.isReady() else {
+            let message = clientManager.client == nil
+                ? "ConversationsClient is not initialized"
+                : "ConversationsClient is not synchronized yet"
             TwilioConversationErrorMapper.sendCustomError(
                 result: result,
                 code: TwilioConversationErrorMapper.clientNotReady,
-                message: "ConversationsClient is not initialized"
+                message: message
             )
             return false
         }
@@ -102,14 +103,12 @@ public class ConversationManager {
         client.createConversation(options: options) { (convResult, conversation) in
             if convResult.isSuccessful, let conversation = conversation {
                 conversation.join { joinResult in
+                    if !joinResult.isSuccessful {
+                        let joinMsg = joinResult.error?.localizedDescription ?? "unknown error"
+                        NSLog("TwilioConversations: Created conversation %@ but auto-join failed: %@", conversation.sid ?? "", joinMsg)
+                    }
                     DispatchQueue.main.async {
-                        if joinResult.isSuccessful {
-                            result(ConversationManager.serializeConversation(conversation))
-                        } else if let error = joinResult.error {
-                            TwilioConversationErrorMapper.sendError(result: result, error: error)
-                        } else {
-                            result(ConversationManager.serializeConversation(conversation))
-                        }
+                        result(ConversationManager.serializeConversation(conversation))
                     }
                 }
             } else {

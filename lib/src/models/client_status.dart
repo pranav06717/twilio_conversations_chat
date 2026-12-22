@@ -23,6 +23,7 @@ enum TwilioClientSynchronizationStatus {
 enum TwilioConnectionState {
   unknown,
   connecting,
+  synchronizing,
   connected,
   reconnecting,
   disconnected,
@@ -35,6 +36,8 @@ enum TwilioConnectionState {
     switch (value?.toLowerCase()) {
       case 'connecting':
         return TwilioConnectionState.connecting;
+      case 'synchronizing':
+        return TwilioConnectionState.synchronizing;
       case 'connected':
         return TwilioConnectionState.connected;
       case 'reconnecting':
