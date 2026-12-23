@@ -280,12 +280,12 @@ public class ConversationsClientManager: NSObject, TwilioConversationsClientDele
             stateString = "connecting"
         case .connected:
             stateString = "connected"
-        case .reconnecting:
-            stateString = "reconnecting"
         case .disconnected:
             stateString = "disconnected"
         case .denied:
             stateString = "denied"
+        case .error:
+            stateString = "error"
         case .fatalError:
             stateString = "fatalError"
         case .unknown:

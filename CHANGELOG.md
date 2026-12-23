@@ -1,3 +1,8 @@
+## 0.1.4
+
+* Fixed iOS compile error by removing non-existent `TCHClientConnectionState.reconnecting` case in `ConversationsClientManager.swift`.
+* Mapped `TCHClientConnectionState.error` to `TwilioConnectionState.error` across iOS and Dart.
+
 ## 0.1.3
 
 * Fixed iOS compile error by removing invalid `TCHConversationStatus.unknown` case in `ConversationManager.swift`.

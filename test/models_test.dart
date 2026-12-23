@@ -119,6 +119,16 @@ void main() {
         TwilioConnectionState.synchronizing,
       );
 
+      final connErrorEvent = TwilioConversationEvent.fromMap({
+        'eventType': 'clientConnectionStateChanged',
+        'data': {'connectionState': 'error'},
+      });
+      expect(connErrorEvent, isA<ClientConnectionStateChangedEvent>());
+      expect(
+        (connErrorEvent as ClientConnectionStateChangedEvent).connectionState,
+        TwilioConnectionState.error,
+      );
+
       final updatedMsgEvent = TwilioConversationEvent.fromMap({
         'eventType': 'messageUpdated',
         'data': {

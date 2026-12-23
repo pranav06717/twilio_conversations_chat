@@ -28,6 +28,7 @@ enum TwilioConnectionState {
   reconnecting,
   disconnected,
   denied,
+  error,
   fatalError;
 
   String get value => toString().split('.').last;
@@ -46,6 +47,8 @@ enum TwilioConnectionState {
         return TwilioConnectionState.disconnected;
       case 'denied':
         return TwilioConnectionState.denied;
+      case 'error':
+        return TwilioConnectionState.error;
       case 'fatalerror':
       case 'fatal_error':
         return TwilioConnectionState.fatalError;
