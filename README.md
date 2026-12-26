@@ -2,29 +2,51 @@
 
 A Flutter plugin for Twilio Conversations real-time chat, conversation management, participants, and messaging across Android, iOS, and Web.
 
-> **Note:** iOS support (`TwilioConversationsClient ~> 4.0.9`) is currently in **pre-release**.
-
 ## Platform Support & Requirements
 
 | Platform | Status | Underlying SDK |
 | :--- | :--- | :--- |
 | Android (`minSdk 24`) | Supported | `com.twilio:conversations-android:6.2.1` |
+| iOS (`15.0+`) | Supported | `TwilioConversationsClient 4.0.9+` (SwiftPM) |
 | Web | Supported | Twilio Conversations JS SDK `2.6.0` (loaded dynamically) |
-| iOS (`15.0+`) | Pre-release | `TwilioConversationsClient ~> 4.0.9` |
 
-### iOS (Swift Package Manager)
+---
 
-`TwilioConversationsClient 4.0.9+` is distributed via **Swift Package Manager** (`https://github.com/twilio/conversations-ios`). Enable SwiftPM in your Flutter environment before building for iOS:
+## Installation & Platform Setup
+
+Add the plugin to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  twilio_conversations_chat: ^0.1.6
+```
+
+### Android
+
+- Set `minSdk = 24` (or higher) and `compileSdk = 36` (with Java/Kotlin 17) in your app's `android/app/build.gradle(.kts)`.
+- Ensure the `INTERNET` permission is declared in `android/app/src/main/AndroidManifest.xml` (Flutter includes it in debug/profile manifests by default, so add it to `main` for release builds):
+
+```xml
+<uses-permission android:name="android.permission.INTERNET" />
+```
+
+### iOS
+
+- Minimum deployment target is **iOS 15.0**. Update `platform :ios, '15.0'` in `ios/Podfile` (if present) and your Runner target's deployment target in Xcode.
+- `TwilioConversationsClient 4.0.9+` is distributed via **Swift Package Manager** (`https://github.com/twilio/conversations-ios`). Enable SwiftPM in your Flutter environment before building for iOS:
 
 ```bash
 flutter config --enable-swift-package-manager
 ```
 
-CocoaPods Trunk no longer receives `TwilioConversationsClient` 4.x updates (including the `4.0.9` token-update crash fix).
+> CocoaPods Trunk no longer receives `TwilioConversationsClient` 4.x updates (including the `4.0.9` token-update crash fix).
+
+- No camera or microphone `Info.plist` usage descriptions are required for text-only chat.
 
 ### Web
 
-No manual `<script>` tag is required; `TwilioConversationsWeb` dynamically loads Twilio Conversations JS SDK `2.6.0` on demand.
+- No manual `<script>` tag is required; `TwilioConversationsWeb` dynamically loads Twilio Conversations JS SDK `2.6.0` on demand.
+- Serve your app over HTTPS (or `localhost` during development).
 
 ---
 

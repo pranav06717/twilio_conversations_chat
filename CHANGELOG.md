@@ -1,3 +1,7 @@
+## 0.1.6
+
+* Updated `README.md` to mark iOS (`15.0+`) as supported and document installation and setup steps for Android, iOS (SwiftPM), and Web.
+
 ## 0.1.5
 
 * Retained `TCHConversation` strongly across `leaveConversation` and `joinConversation` completion handlers, dispatched SDK calls onto the main queue, and added a 15s single-shot timeout fallback to prevent hangs on iOS.
