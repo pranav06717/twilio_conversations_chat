@@ -130,18 +130,22 @@ public class ParticipantManager {
                 return
             }
 
-            conversation.removeParticipant(participant) { removeResult in
-                DispatchQueue.main.async {
-                    if removeResult.isSuccessful {
-                        result(nil)
-                    } else if let error = removeResult.error {
-                        TwilioConversationErrorMapper.sendError(result: result, error: error)
-                    } else {
-                        TwilioConversationErrorMapper.sendCustomError(
-                            result: result,
-                            code: TwilioConversationErrorMapper.nativeSdkError,
-                            message: "Failed to remove participant"
-                        )
+            DispatchQueue.main.async {
+                conversation.removeParticipant(participant) { [conversation, participant] removeResult in
+                    _ = conversation
+                    _ = participant
+                    DispatchQueue.main.async {
+                        if removeResult.isSuccessful {
+                            result(nil)
+                        } else if let error = removeResult.error {
+                            TwilioConversationErrorMapper.sendError(result: result, error: error)
+                        } else {
+                            TwilioConversationErrorMapper.sendCustomError(
+                                result: result,
+                                code: TwilioConversationErrorMapper.nativeSdkError,
+                                message: "Failed to remove participant"
+                            )
+                        }
                     }
                 }
             }

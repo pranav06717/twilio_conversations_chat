@@ -1,3 +1,8 @@
+## 0.1.5
+
+* Retained `TCHConversation` strongly across `leaveConversation` and `joinConversation` completion handlers, dispatched SDK calls onto the main queue, and added a 15s single-shot timeout fallback to prevent hangs on iOS.
+* Retained `TCHConversation` and `TCHParticipant` across `removeParticipant` on the main queue on iOS.
+
 ## 0.1.4
 
 * Fixed iOS compile error by removing non-existent `TCHClientConnectionState.reconnecting` case in `ConversationsClientManager.swift`.

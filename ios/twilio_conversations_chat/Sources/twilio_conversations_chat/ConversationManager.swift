@@ -146,18 +146,36 @@ public class ConversationManager {
                 return
             }
 
-            conversation.join { joinResult in
-                DispatchQueue.main.async {
-                    if joinResult.isSuccessful {
-                        result(nil)
-                    } else if let error = joinResult.error {
-                        TwilioConversationErrorMapper.sendError(result: result, error: error)
-                    } else {
-                        TwilioConversationErrorMapper.sendCustomError(
-                            result: result,
-                            code: TwilioConversationErrorMapper.nativeSdkError,
-                            message: "Failed to join conversation"
-                        )
+            DispatchQueue.main.async {
+                var completed = false
+                let timeoutItem = DispatchWorkItem {
+                    guard !completed else { return }
+                    completed = true
+                    TwilioConversationErrorMapper.sendCustomError(
+                        result: result,
+                        code: TwilioConversationErrorMapper.nativeSdkError,
+                        message: "Timed out waiting to join conversation \(conversationSid)"
+                    )
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 15.0, execute: timeoutItem)
+
+                conversation.join { [conversation] joinResult in
+                    _ = conversation
+                    DispatchQueue.main.async {
+                        guard !completed else { return }
+                        completed = true
+                        timeoutItem.cancel()
+                        if joinResult.isSuccessful {
+                            result(nil)
+                        } else if let error = joinResult.error {
+                            TwilioConversationErrorMapper.sendError(result: result, error: error)
+                        } else {
+                            TwilioConversationErrorMapper.sendCustomError(
+                                result: result,
+                                code: TwilioConversationErrorMapper.nativeSdkError,
+                                message: "Failed to join conversation"
+                            )
+                        }
                     }
                 }
             }
@@ -183,18 +201,36 @@ public class ConversationManager {
                 return
             }
 
-            conversation.leave { leaveResult in
-                DispatchQueue.main.async {
-                    if leaveResult.isSuccessful {
-                        result(nil)
-                    } else if let error = leaveResult.error {
-                        TwilioConversationErrorMapper.sendError(result: result, error: error)
-                    } else {
-                        TwilioConversationErrorMapper.sendCustomError(
-                            result: result,
-                            code: TwilioConversationErrorMapper.nativeSdkError,
-                            message: "Failed to leave conversation"
-                        )
+            DispatchQueue.main.async {
+                var completed = false
+                let timeoutItem = DispatchWorkItem {
+                    guard !completed else { return }
+                    completed = true
+                    TwilioConversationErrorMapper.sendCustomError(
+                        result: result,
+                        code: TwilioConversationErrorMapper.nativeSdkError,
+                        message: "Timed out waiting to leave conversation \(conversationSid)"
+                    )
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 15.0, execute: timeoutItem)
+
+                conversation.leave { [conversation] leaveResult in
+                    _ = conversation
+                    DispatchQueue.main.async {
+                        guard !completed else { return }
+                        completed = true
+                        timeoutItem.cancel()
+                        if leaveResult.isSuccessful {
+                            result(nil)
+                        } else if let error = leaveResult.error {
+                            TwilioConversationErrorMapper.sendError(result: result, error: error)
+                        } else {
+                            TwilioConversationErrorMapper.sendCustomError(
+                                result: result,
+                                code: TwilioConversationErrorMapper.nativeSdkError,
+                                message: "Failed to leave conversation"
+                            )
+                        }
                     }
                 }
             }
